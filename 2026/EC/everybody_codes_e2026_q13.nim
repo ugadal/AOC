@@ -40,6 +40,7 @@ proc initAiguilles(t: string): seq[Aiguille] =
     case parts[0]:
     of "hands":
       var pp=items.mapit(it.parseint).foldl(ppcm(a,b))
+      dump(pp)
       result = items.mapit(Aiguille(speed: pp div it.parseint))
     of "direction":
       for i, d in items:
