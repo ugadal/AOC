@@ -25,13 +25,22 @@ var dp1 = rp(nfs, 1)
   #~ var dp2 = rp(nfs, 2)
   #~ var dp3 = rp(nfs, 3)
 
+proc pgcd(a,b:int):int=
+  var (x,y)=(a,b)
+  while y>0:
+    (x,y)=(y,x mod y)
+  return x
+proc ppcm(a,b:int):int=
+  return a*b div pgcd(a,b)
 proc initAiguilles(t: string): seq[Aiguille] =
   for l in t.splitlines:
     let parts = l.split(" ")
     let items = parts[1].split(":")
+    dump(items)
     case parts[0]:
     of "hands":
-      result = items.mapit(Aiguille(speed: 360 div it.parseint))
+      var pp=items.mapit(it.parseint).foldl(ppcm(a,b))
+      result = items.mapit(Aiguille(speed: pp div it.parseint))
     of "direction":
       for i, d in items:
         if d == "CCW": result[i].speed *= -1
@@ -58,3 +67,9 @@ when isMainModule:
   #~ echo "p1: ", p1(dp1)
   #~ echo "p2: ", p2(dp2)
   #~ echo "p3: ", p2(dp3)
+  #~ var (a,b)=(7,8)
+  #~ (b,a)=(a,b)
+  #~ dump((a,b))
+  #~ dump(pgcd(518,30))
+  #~ dump(ppcm(518,30))
+  
