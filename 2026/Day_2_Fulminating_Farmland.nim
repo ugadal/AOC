@@ -5,15 +5,18 @@ import memo
 #~ import algorithm
 var intxt = readfile("d2.txt").strip
 const O = "roygbvroygbv"
+
 proc d(a, b: char): int {.memoized.} =
   let pa = O.find(a)
   let pb = O.find(b, pa+1)
   return pb-pa
+
 proc p1(t: string): int =
   var p = 'r'
   for n in t:
     result+=d(p, n)
     p = n
+
 proc p2(t: string): int =
   var data = t.toCountTable
   result+=6*t.count('r')
@@ -27,6 +30,11 @@ proc p2(t: string): int =
 
 
 when isMainModule:
+  # Exemples de l'énoncé
+  doAssert "rybryb".p2 == 32
+  doAssert "vrvbvg".p2 == 33
+  doAssert "groovyyoyo".p2 == 55
+  doAssert "roygbvroygbvroygbv".p2 == 103
   #~ for l in intxt.splitlines:
     #~ echo "p1 : ", l.p1
   #~ echo "p2 : ", "rybryb".p2
