@@ -12,9 +12,9 @@ var dp1 = rp(nfs, 1)
 var N=0
 var meetings=0
 type Aiguille = object
-  pos: int
-  move: int
-  speed: int
+  pos: float
+  move: float
+  speed: float
 
 proc initAiguilles(t: string): seq[Aiguille] =
   for l in t.splitlines:
@@ -24,17 +24,17 @@ proc initAiguilles(t: string): seq[Aiguille] =
     of "hands":
       #~ N = items.mapIt(it.parseInt).foldl(lcm(a, b))
       #~ result = items.mapit(Aiguille(speed: N div it.parseint))
-      result = items.mapit(Aiguille(speed: it.parseint))
+      result = items.mapit(Aiguille(speed: it.parsefloat))
     of "direction":
       for i, d in items:
         if d == "CCW": result[i].speed *= -1
     of "current":
       for i, v in items:
         #~ result[i].pos = v.parseint * result[i].speed.abs
-        result[i].pos = v.parseint 
+        result[i].pos = v.parsefloat
     of "move":
       for i, v in items:
-        result[i].move = v.parseint
+        result[i].move = v.parsefloat
     of "meetings":
       #~ dump(items)
       meetings=items[0].parseint
@@ -44,24 +44,28 @@ proc initAiguilles(t: string): seq[Aiguille] =
 proc meet(x,y:Aiguille):int=
   var a=x
   var b=y
-  #~ if a.speed*b.speed<0:return -1
-  #~ let N=lcm(a.speed,b.speed)
+  #~ cas simple b ne bouge plus
+  if b.move==0 and a.speed>0:
+    b.pos-a.pos
   if a.speed>0 and b.speed>0:
-    let N=lcm(a.speed,b.speed)
-    a.speed = N div a.speed
-    b.speed = N div b.speed
+    let N=lcm(a.speed.int,b.speed.int).float
+    a.speed = N / a.speed
+    b.speed = N / b.speed
+    a.pos*=a.speed
+    b.pos*=b.speed
     if a.speed<b.speed:swap(a,b)
     let ds=a.speed-b.speed
     #~ first meeting
-    let fm=(b.pos*b.speed-a.pos*a.speed)/ds
-    let mxt=min(a.move,b.move)
+    let fm=(b.pos-a.pos)/ds
+    let mxt=min(a.move,b.move).float
     #~ is the first meeting while both running  ?
     if fm>mxt : #no then just move them for mxt times
-      a.pos+=mxt*a.speed
-      b.pos+=mxt*b.speed
+      a.pos+=mxt*a.speed.float
+      b.pos+=mxt*b.speed.float
       # b stopped
       # will a ever catch b ?
       let rmnt=a.move - mxt
+      dump(((a.speed*rmnt - (b.pos-a.pos).euclmod(N))/N).floor)
       
       
     dump((N,a,b,fm,fm<=mxt.float))
