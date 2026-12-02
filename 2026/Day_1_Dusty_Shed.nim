@@ -1,8 +1,8 @@
-import std/[enumerate, math, os, sequtils, sets, strutils, tables]
+import std/[math,sequtils,strutils, tables]
 #~ import utils
-import sugar
-import memo
-import algorithm
+#~ import sugar
+#~ import memo
+#~ import algorithm
 var intxt=readfile("d1.txt").strip
 var data=initCountTable[int]()
 
