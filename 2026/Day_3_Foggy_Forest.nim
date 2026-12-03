@@ -29,7 +29,7 @@ for tc in 1 .. mxt:
     for c in 0 .. C-tc:
       if sq((r,c),tc):
         inc res
-dump(res)
+echo "p1: ",res
 #~ for (r,c) in M:
   #~ echo r," ",c
   #~ for (b,d) in M:
