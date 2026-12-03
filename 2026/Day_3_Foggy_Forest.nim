@@ -54,13 +54,31 @@ echo "p1: ",res
       #~ for sq in genrpos((r,c),tc):
         #~ if sq.allIt(it in M):inc res
 #~ echo "p2: ",res
+#~ res=0
+#~ for a in M:
+  #~ for b in M:
+    #~ if a==b:continue
+    #~ let dr=b[0]-a[0]
+    #~ let dc=b[1]-a[1]
+    #~ let c=(a[0]-dc,a[1]+dr)
+    #~ let d=(b[0]-dc,b[1]+dr)
+    #~ if c in M and d in M: inc res
+#~ echo "p2: ", res div 4
+
+import complex
+type 
+  cgrid = HashSet[Complex64]
+var N: cgrid
+for r,row in intxt:
+  for c,s in row:
+    if s=='#' : N.incl(complex(r.float,c.float))
+#~ var mxt=min(R,C)
+#~ dump(mxt)
 res=0
-for a in M:
-  for b in M:
+var right=complex(0.0,1.0)
+for a in N:
+  for b in N:
     if a==b:continue
-    let dr=b[0]-a[0]
-    let dc=b[1]-a[1]
-    let c=(a[0]-dc,a[1]+dr)
-    let d=(b[0]-dc,b[1]+dr)
-    if c in M and d in M: inc res
-echo "p2: ", res div 4
+    let dv=(b-a)*right
+    if b+dv in N  and a+dv in N: inc res
+echo "p2: ",res div 4
