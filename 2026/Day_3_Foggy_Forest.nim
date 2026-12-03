@@ -9,6 +9,7 @@ var C=intxt[0].len
 type
   pos = (int,int)
   grid = HashSet[pos]
+  square=seq[pos]
   
 var M: grid
 for r,row in intxt:
@@ -16,13 +17,26 @@ for r,row in intxt:
     if s=='#' : M.incl((r,c))
 var mxt=min(R,C)
 dump(mxt)
+
+proc genpos(p:pos,t:int):square=
+  let (r,c)=p
+  result.add((r,c))
+  result.add((r,c+t))
+  result.add((r+t,c+t))
+  result.add((r+t,c))
+
+proc genrpos(p:pos,t:int):seq[square]=
+  let (r,c)=p
+  for rot in 0 ..< t:
+    var z:square= @[]
+    z.add((r,c+rot))
+    #~ discard
+  
+  
+  
+  
 proc sq(p:pos,t:int):bool=
-  var (r,c)=p
-  if (r,c) notin M:return false
-  if (r+t,c) notin M:return false
-  if (r+t,c+t) notin M:return false
-  if (r,c+t) notin M:return false
-  true
+  return genpos(p,t).allIt(it in M)
 var res=0
 for tc in 1 .. mxt:
   for r in 0 .. R-tc:
@@ -30,9 +44,4 @@ for tc in 1 .. mxt:
       if sq((r,c),tc):
         inc res
 echo "p1: ",res
-#~ for (r,c) in M:
-  #~ echo r," ",c
-  #~ for (b,d) in M:
-    #~ if b<=r:continue
-    #~ if d<=c:continue
-    #~ echo b," ",d
+echo genrpos((1,1),4)
