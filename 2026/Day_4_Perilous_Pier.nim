@@ -3,42 +3,50 @@ import std/[math, sequtils, strutils, tables, sets]
 import sugar
 import memo
 #~ import algorithm
-var intxt = readfile("d4.txt").strip.splitlines.toseq
-import itertools
-iterator ac(mx:int):string=
-  let pool="roygvb"
-  for z in 1 .. mx:
-    for i in product(pool, repeat = z):
-      yield i.join
-
-proc match(x,y:string):bool=
-  for i,c in x:
-    if c=='?':continue
-    let d=y[i mod y.len]
-    if c!=d:return false
-  true
+var intxt = readfile("d4.txt").strip.splitlines
 var res=0
-#~ for l in intxt:
-  #~ for c in ac(l.len):
-    #~ if l.match(c):
-      #~ echo l," ",c
-      #~ res+=c.len
-      #~ break
-echo "p1: ",res
-let z="rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r"
-let t="c"
-let l="abcdefghij"
-echo l[0..<4]
-echo l[4..<8]
-echo l[8..<min(12,l.len)]
 proc cutter(s:string,l:int):seq[string]=
   var pos=0
   while pos<=s.len:
-    result.add s[pos..<min(pos+l,s.len)]
+    var sub=s[pos..<min(pos+l,s.len)]
+    while sub.len<l:sub=sub & '?'
+    result.add sub
     pos+=l
- 
-echo l.cutter(3)
-echo l.cutter(4)
-echo l.cutter(6)
-for v in z.cutter(8):
-  echo v
+proc valid(S:seq[string]):bool=
+  for p in 0..<S[0].len:
+    let ls = S.mapIt(it[p]).filterIt(it != '?').toHashSet
+    if ls.len > 1 : return false
+  true
+proc findrep(s:string):int=
+  var ct=1
+  while ct<s.len:
+    let S=s.cutter(ct)
+    if S.valid:return ct
+    inc ct
+  return s.len
+for l in intxt:
+  res+=l.findrep
+echo "p1: ",res
+echo "p2: ",intxt.join.findrep
+#~ import std/[strutils]
+
+#~ proc isValidPeriod(s: string, l: int): bool =
+  #~ # un représentant par colonne (0 = pas encore vu)
+  #~ var rep = newSeq[char](l)
+  #~ for i, c in s:
+    #~ if c == '?': continue
+    #~ let r = i mod l
+    #~ if rep[r] == '\0': rep[r] = c
+    #~ elif rep[r] != c: return false
+  #~ true
+
+#~ proc findRep(s: string): int =
+  #~ for l in 1 ..< s.len:
+    #~ if s.isValidPeriod(l): return l
+  #~ s.len
+
+#~ let lines = readFile("d4.txt").strip.splitLines
+#~ var p1 = 0
+#~ for line in lines: p1 += line.findRep
+#~ echo "p1: ", p1
+#~ echo "p2: ", lines.join.findRep
