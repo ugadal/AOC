@@ -12,9 +12,9 @@ var dp1 = rp(nfs, 1)
 var N=0
 var meetings=0
 type Aiguille = object
-  pos: float
-  move: float
-  speed: float
+  stpos: int
+  moves:  int
+  step:  int
 
 proc initAiguilles(t: string): seq[Aiguille] =
   for l in t.splitlines:
@@ -24,62 +24,96 @@ proc initAiguilles(t: string): seq[Aiguille] =
     of "hands":
       #~ N = items.mapIt(it.parseInt).foldl(lcm(a, b))
       #~ result = items.mapit(Aiguille(speed: N div it.parseint))
-      result = items.mapit(Aiguille(speed: it.parsefloat))
+      result = items.mapit(Aiguille(step: it.parseint))
     of "direction":
       for i, d in items:
-        if d == "CCW": result[i].speed *= -1
+        if d == "CCW": result[i].step *= -1
     of "current":
       for i, v in items:
         #~ result[i].pos = v.parseint * result[i].speed.abs
-        result[i].pos = v.parsefloat
+        result[i].stpos = v.parseint
     of "move":
       for i, v in items:
-        result[i].move = v.parsefloat
+        result[i].moves = v.parseint
     of "meetings":
       #~ dump(items)
       meetings=items[0].parseint
       #~ for i, v in items:
         #~ result[i].move = v.parseint
     else: discard
-proc meet(x,y:Aiguille):int=
-  var a=x
-  var b=y
-  #~ cas simple b ne bouge plus
-  if b.move==0 and a.speed>0:
-    b.pos-a.pos
-  if a.speed>0 and b.speed>0:
-    let N=lcm(a.speed.int,b.speed.int).float
-    a.speed = N / a.speed
-    b.speed = N / b.speed
-    a.pos*=a.speed
-    b.pos*=b.speed
-    if a.speed<b.speed:swap(a,b)
-    let ds=a.speed-b.speed
-    #~ first meeting
-    let fm=(b.pos-a.pos)/ds
-    let mxt=min(a.move,b.move).float
-    #~ is the first meeting while both running  ?
-    if fm>mxt : #no then just move them for mxt times
-      a.pos+=mxt*a.speed.float
-      b.pos+=mxt*b.speed.float
-      # b stopped
-      # will a ever catch b ?
-      let rmnt=a.move - mxt
-      dump(((a.speed*rmnt - (b.pos-a.pos).euclmod(N))/N).floor)
-      
-      
-    dump((N,a,b,fm,fm<=mxt.float))
-    let rmnt=max(a.move,b.move).float-fm
-    dump((rmnt,rmnt*a.speed.float/N.float,(rmnt*a.speed.float/N.float).floor))
-  
-  N
+proc advance(a: Aiguille, dt: int): Aiguille =
+  result = a
+  result.stpos = euclMod(a.stpos + dt * sgn(a.step), abs(a.step))
+  result.moves -= dt
+
+proc mirror(a: Aiguille): Aiguille =
+  # Symétrie miroir pour ramener les rotations CCW en CW
+  result = a
+  result.step = -a.step
+  result.stpos = euclMod(-a.stpos, abs(a.step))
+
+proc cross(x, y: Aiguille): int =
+  # 1. Cas d'arrêt complet
+  if x.moves == 0 and y.moves == 0:
+    return 0
+
+  # 2. Normalisation du mouvement : x a toujours des pas restants (x.moves > 0)
+  if x.moves == 0:
+    return cross(y, x)
+
+  # 3. Normalisation du sens : x tourne toujours en CW (x.step > 0)
+  if x.step < 0:
+    return cross(mirror(x), mirror(y))
+
+  let N = abs(x.step * y.step)
+
+  # 4. Phase 2 : y est figée, x tourne seule autour d'elle
+  if y.moves == 0:
+    var delta = euclMod(y.stpos * x.step - x.stpos * abs(y.step), N)
+    if delta == 0: delta = N # Le point de départ de la phase ne compte pas
+    let distrel = x.moves * abs(y.step)
+    return if distrel < delta: 0 else: 1 + (distrel - delta) div N
+
+  let tm = min(x.moves, y.moves)
+
+  # 5. Phase 1 - Sens inverses (x est CW > 0, y est CCW < 0)
+  if y.step < 0:
+    let
+      ay = abs(y.step)
+      dv = x.step + ay
+    var delta = euclMod(y.stpos * x.step - x.stpos * ay, N)
+    if delta == 0: delta = N
+    let distrel = tm * dv
+    let p1 = if distrel < delta: 0 else: 1 + (distrel - delta) div N
+    return p1 + cross(advance(x, tm), advance(y, tm))
+
+  # 6. Phase 1 - Même sens et même vitesse : 0 croisement tant que les deux bougent
+  if x.step == y.step:
+    return cross(advance(x, tm), advance(y, tm))
+
+  # 7. Phase 1 - Même sens et vitesses différentes (x est la plus rapide)
+  if x.step > y.step:
+    return cross(y, x)
+
+  let dv = y.step - x.step
+  var delta = euclMod(y.stpos * x.step - x.stpos * y.step, N)
+  if delta == 0: delta = N
+  let distrel = tm * dv
+  let p1 = if distrel < delta: 0 else: 1 + (distrel - delta) div N
+
+  return p1 + cross(advance(x, tm), advance(y, tm))
+proc cta(aiguilles: seq[Aiguille]): int =
+  for i in 0 ..< aiguilles.len:
+    for j in i + 1 ..< aiguilles.len:
+      result += cross(aiguilles[i], aiguilles[j])
+
 when isMainModule:
   echo "examples:"
   var v=initaiguilles(dex1)
   dump(dex1)
-  echo meet(v[0],v[1])
-  echo meet(v[0],v[2])
-  echo meet(v[1],v[2])
+  echo cross(v[0],v[1])
+  echo cross(v[0],v[2])
+  echo cross(v[1],v[2])
   #~ echo initaiguilles(dex1).cta
   #~ echo initaiguilles(dex2).cta
   #~ echo initaiguilles(dex3).cta
@@ -90,12 +124,16 @@ when isMainModule:
       #~ dump(blok)
       #~ break
   #~ echo be.split("\n\n").mapit(it.initaiguilles.cta).sum
-  #~ echo "\nMain:"
-  #~ echo initaiguilles(dp1).cta
-  #~ let p2=readfile(nfs&"_p2.txt")
+  echo "\nMain:"
+  echo initaiguilles(dp1).cta
+  let p2=readfile(nfs&"_p2.txt")
   #~ for blok in p2.split("\n\n"):
     #~ echo blok.initaiguilles.cta
-  #~ echo p2.split("\n\n").mapit(it.initaiguilles.cta).sum
+  echo p2.split("\n\n").mapit(it.initaiguilles.cta).sum
+  let p3=readfile(nfs&"_p3.txt")
+  #~ for blok in p2.split("\n\n"):
+    #~ echo blok.initaiguilles.cta
+  echo p3.split("\n\n").mapit(it.initaiguilles.cta).sum
   #~ let p3=readfile(nfs&"_p3.txt")
   #~ for blok in p3.split("\n\n"):
     #~ echo blok.initaiguilles.cta

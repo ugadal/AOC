@@ -1,79 +1,94 @@
-#~ import sequtils
-
-#~ type
-  #~ Match = (int, int)
-  #~ Journee = seq[Match]
-
-# Itérateur closure permettant la récursion
-#~ iterator toutesLesJournees(equipes: seq[int]): Journee {.closure.} =
-  #~ if equipes.len == 0:
-    #~ yield @[]
-  #~ else:
-    #~ let premier = equipes[0]
-    #~ let reste = equipes[1 .. ^1]
-    
-    #~ for i, adversaire in reste:
-      #~ let match: Match = (premier, adversaire)
-      #~ var restantes = reste
-      #~ restantes.delete(i)
-      
-      #~ for sousJournee in toutesLesJournees(restantes):
-        #~ yield @[match] & sousJournee
-
-# Exemple d'utilisation pour 8 équipes (0 à 7)
-#~ let equipes = toSeq(0 .. 7)
-#~ var compteur = 0
-
-#~ for journee in toutesLesJournees(equipes):
-  #~ inc compteur
-  #~ if compteur <= 5:
-  #~ echo "Journée #", compteur, " : ", journee
-
-#~ echo "Nombre total de journées distinctes : ", compteur # Affiche 105
-import tables
+import sugar
 type
-  Match = (int, int)
-  Journee = seq[Match]
+  Aiguille = tuple [step, stpos, moves: int]
+import std/[math, strutils, sequtils]
 
-var cache = initTable[set[int8], seq[Journee]]()
-proc toutesLesJourneesCache(equipes: set[int8]): seq[Journee] =
-  if equipes in cache:
-    return cache[equipes]
-  if equipes.len == 2:
-    var paires: seq[int] = @[]
-    for e in equipes: paires.add(int(e))
-    return @[ @[ (paires[0], paires[1])]]
-  var premier: int8 = -1
-  for e in equipes:
-    premier = e
-    break
-  var reste = equipes
-  reste.excl(premier)
-  for adversaire in reste:
-    let match: Match = (int(premier), int(adversaire))
-    var prochainReste = reste
-    prochainReste.excl(adversaire)
-    for sousJournee in toutesLesJourneesCache(prochainReste):
-      result.add(@[match] & sousJournee)
-  cache[equipes] = result
+proc advance(a: Aiguille, dt: int): Aiguille =
+  result = a
+  result.stpos = euclMod(a.stpos + dt * sgn(a.step), abs(a.step))
+  result.moves -= dt
 
-# Test avec 8 équipes (0 à 7)
-let equipes: set[int8] = {0'i8, 1, 2, 3, 4, 5, 6, 7}
-let journees = toutesLesJourneesCache(equipes)
-echo journees
-echo "Total généré : ", journees.len # 105
-echo "Sous-problèmes mis en cache : ", cache.len # Seulement 51 entrées !
+proc mirror(a: Aiguille): Aiguille =
+  # Symétrie miroir pour ramener les rotations CCW en CW
+  result = a
+  result.step = -a.step
+  result.stpos = euclMod(-a.stpos, abs(a.step))
 
-var X:set[uint8]
-var t=25
-for x in 1'u8..t.uint8:X.incl(x)
-echo X
-for x in X:echo x
-import utils
-echo X.first()
+proc cross(x, y: Aiguille): int =
+  # 1. Cas d'arrêt complet
+  if x.moves == 0 and y.moves == 0:
+    return 0
 
-import std/algorithm
+  # 2. Normalisation du mouvement : x a toujours des pas restants (x.moves > 0)
+  if x.moves == 0:
+    return cross(y, x)
 
-proc toAdj(n: Net, portals: int): seq[seq[int]] =
-  result = newSeq[seq[int]](portals + 1)
-  for l in n: result[l.o].add l.d
+  # 3. Normalisation du sens : x tourne toujours en CW (x.step > 0)
+  if x.step < 0:
+    return cross(mirror(x), mirror(y))
+
+  let N = abs(x.step * y.step)
+
+  # 4. Phase 2 : y est figée, x tourne seule autour d'elle
+  if y.moves == 0:
+    var delta = euclMod(y.stpos * x.step - x.stpos * abs(y.step), N)
+    if delta == 0: delta = N # Le point de départ de la phase ne compte pas
+    let distrel = x.moves * abs(y.step)
+    return if distrel < delta: 0 else: 1 + (distrel - delta) div N
+
+  let tm = min(x.moves, y.moves)
+
+  # 5. Phase 1 - Sens inverses (x est CW > 0, y est CCW < 0)
+  if y.step < 0:
+    let
+      ay = abs(y.step)
+      dv = x.step + ay
+    var delta = euclMod(y.stpos * x.step - x.stpos * ay, N)
+    if delta == 0: delta = N
+    let distrel = tm * dv
+    let p1 = if distrel < delta: 0 else: 1 + (distrel - delta) div N
+    return p1 + cross(advance(x, tm), advance(y, tm))
+
+  # 6. Phase 1 - Même sens et même vitesse : 0 croisement tant que les deux bougent
+  if x.step == y.step:
+    return cross(advance(x, tm), advance(y, tm))
+
+  # 7. Phase 1 - Même sens et vitesses différentes (x est la plus rapide)
+  if x.step > y.step:
+    return cross(y, x)
+
+  let dv = y.step - x.step
+  var delta = euclMod(y.stpos * x.step - x.stpos * y.step, N)
+  if delta == 0: delta = N
+  let distrel = tm * dv
+  let p1 = if distrel < delta: 0 else: 1 + (distrel - delta) div N
+
+  return p1 + cross(advance(x, tm), advance(y, tm))
+
+proc totalMeetings(aiguilles: seq[Aiguille]): int =
+  for i in 0 ..< aiguilles.len:
+    for j in i + 1 ..< aiguilles.len:
+      result += cross(aiguilles[i], aiguilles[j])
+
+# --- Exemple d'utilisation (Clock 058) ---
+let horloge58: seq[Aiguille] = @[
+  (step: -4, stpos: 3, moves: 3296),
+  (step: -4, stpos: 3, moves: 2722),
+  (step: -32, stpos: 25, moves: 2476)
+]
+
+echo totalMeetings(horloge58) # Affiche 1492
+
+
+
+var a, b, c: Aiguille
+#~ hands 6:8:12
+#~ direction CW:CCW:CW
+#~ current 1:2:2
+#~ move 10:12:15
+a = (6,1,10)
+b = (-8,2,12)
+c = (12,2,15)
+echo cross(a, b)
+echo cross(a,c)
+echo cross(b,c)
