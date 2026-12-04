@@ -9,4 +9,3 @@ var dex1 = rex(nfs, 1)
 var dex2 = rex(nfs, 2)
 var dex3 = rex(nfs, 3)
 var dp1 = rp(nfs, 1)
-var N
