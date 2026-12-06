@@ -30,7 +30,6 @@ proc getmd(a,b:string):int=
   var run=0
   while true:
     inc run
-    #~ dump((run,tovisit,tovisit.len))
     var newstack = initHashSet[string]()
     for origin in tovisit:
       for x in copies[origin]:
@@ -51,9 +50,7 @@ proc losange(x,y,d:int):HashSet[(int,int)]=
     result.incl ((x+d-l,y+l))
     result.incl ((x+d-l,y-l))
 var p2=losange(47,30,getmd($1,$2026))
-echo p2
 p2= p2 * losange(29,59,getmd($2,$2026))
-echo p2
 p2= p2 * losange(56,35,getmd($3,$2026))
 echo p2
 var coin=0
