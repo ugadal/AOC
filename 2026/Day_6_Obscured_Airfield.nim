@@ -24,9 +24,6 @@ while connections.len>1:
   for k in toRemove: connections.del(k)
   for v in connections.mvalues:  v = v - toRemove
 echo "p1: ",connections
-#~ The light with ID 1 goes at coordinates 47,30.
-#~ The light with ID 2 goes at coordinates 29,59.
-#~ The light with ID 3 goes at coordinates 56,35.
 proc getmd(a,b:string):int=
   var visited = initHashSet[string]()
   var tovisit = [a].toHashSet
