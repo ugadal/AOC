@@ -1,25 +1,91 @@
-import std/[math, sequtils, strutils, tables, sets]
+import std/[math, sequtils, strutils, tables, sets,re]
 #~ import utils
 import sugar
 import memo
 import strscans
 import std/algorithm
 var Lines = "d7.txt".readfile.strip.splitlines
+var BR,OR:seq[string] = @[]
 type
   pos = (int,int)
+var vect : seq[seq[string]]
+var ta,tb,tc:string
+proc intersec(va,vb:seq[string]):int=
+  #~ if (va.tohashset * vb.tohashset).len >= 2 :return true
+  return (va.tohashset * vb.tohashset).len
+for l in Lines:
+    if l.scanf("$w is between $w and $w",ta,tb,tc):
+      BR.add l
+      let tv=[ta,tb,tc].toseq
+      vect.add tv
+    else:OR.add l
+echo BR.len
+echo OR.len
+var subst=0
+var SUBS:seq[Hashset[string]]
+proc link(a,b:string)=
+  var ida= -1
+  var idb= -1
+  for i,s in SUBS:
+    if a in s:ida=i
+    if b in s:idb=i
+  if ida == -1 and idb == -1:SUBS.add [a, b].toHashSet
+  elif ida != -1 and idb == -1:SUBS[ida].incl b
+  elif ida == -1 and idb != -1:SUBS[idb].incl a
+  elif ida!=idb:
+    SUBS[ida].incl(SUBS[idb])
+    SUBS.del(idb)
+  else:
+    assert ida==idb
+
+for ia,va in vect:
+  for vb in vect[ia+1 .. ^1]:
+    let ints=va.intersec(vb)
+    if ints==2: 
+      echo va," ",vb
+      if va[0]==vb[0] and va[1]==vb[1]: link(va[2],vb[2])
+      elif va[0]==vb[0] and va[2]==vb[2]: link(va[1],vb[1])
+      elif va[0]==vb[0] and va[2]==vb[1]: link(va[1],vb[2])
+      elif va[0]==vb[0] and va[1]==vb[2]: link(va[2],vb[1])
+      elif va[1]==vb[2] and va[2]==vb[1]: link(va[0],vb[0])
+      elif va[1]==vb[1] and va[2]==vb[2]: link(va[0],vb[0])
+      else:
+        echo "unknown situation ",va," ",vb
+        quit()
+    elif ints==1:
+      if va[0]==vb[2]:continue
+      if va[2]==vb[1]:continue
+      if va[1]==vb[0]:continue
+      echo "unknown situation ",va," ",vb
+      quit()
+let target="X"
+for s in SUBS:echo s
+echo SUBS.len
+var conver:Table[string,string]
+for i,s in SUBS:
+  let nn="SUBST" & $i
+  for k in s:
+    conver[k]=nn
+echo conver
+#~ quit()
 var M:Table[string, pos]
 var r,c:int
 var spot,refa,refb:string
 var loop=0
-while "X" notin M:
+proc gsn(s:string):string=
+  return conver.getordefault(s,s)
+while target notin M:
   inc loop
   echo "looping ",loop
   var torem:seq[string] = @[]
   for l in Lines:
     if l.scanf("$w is at $i,$i",spot,r,c):
-      M[spot]=(r,c)
+      M[spot.gsn]=(r,c)
       torem.add l
     if l.scanf("$w is between $w and $w",spot,refa,refb):
+      refa=refa.gsn
+      refb=refb.gsn
+      spot=spot.gsn
       if refa in M and refb in M:
         let nr=(M[refa][0]+M[refb][0]) div 2
         let nc=(M[refa][1]+M[refb][1]) div 2
@@ -37,6 +103,9 @@ while "X" notin M:
         torem.add l
     #~ B is +17,-161 from A
     if l.scanf("$w is $i,$i from $w",spot,r,c,refa):
+      refa=refa.gsn
+      refb=refb.gsn
+      spot=spot.gsn
       if refa in M :
         let nr=M[refa][0]+r
         let nc=M[refa][1]+c
@@ -52,3 +121,23 @@ while "X" notin M:
     echo "nothing added ",M.len
     break
 echo "p1: shovel: ",M["SHOVEL"]
+#~ echo M["X".gsn]
+echo "X".gsn
+#~ var vect : seq[HashSet[string]]
+#~ for l in Lines:
+  #~ if l.scanf("$w is between $w and $w",spot,refa,refb):
+    #~ let tv=[spot,refa,refb].toHashset
+    #~ let cross=vect.filterit( (it*tv).len>=2)
+    #~ if cross.len > 0 :
+      #~ echo l," ",cross
+      #~ break
+    #~ else:
+      #~ vect.add tv   
+  #~ else:
+    #~ echo "unused ",l
+#~ for v in vect:
+  #~ echo "collected :",v
+
+#~ let ea = ["VPKJ", "QR", "STG"].toHashSet
+#~ let eb = ["VPKJ", "QR", "WMCWQ"].toHashSet
+#~ echo (ea*eb).len
