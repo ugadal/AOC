@@ -35,4 +35,4 @@ while "SHOVEL" notin M:
   if torem.len==0:
     echo "nothing added ",M.len
     break
-echo M["SHOVEL"]
+echo "p1: ",M["SHOVEL"]
