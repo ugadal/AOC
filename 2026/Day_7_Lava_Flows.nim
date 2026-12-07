@@ -1,4 +1,4 @@
-import std/[math, sequtils, strutils, tables, sets,re]
+import std/[math, sequtils, strutils, tables, sets,re,strformat]
 #~ import utils
 import sugar
 import memo
@@ -11,7 +11,6 @@ type
 var vect : seq[seq[string]]
 var ta,tb,tc:string
 proc intersec(va,vb:seq[string]):int=
-  #~ if (va.tohashset * vb.tohashset).len >= 2 :return true
   return (va.tohashset * vb.tohashset).len
 for l in Lines:
     if l.scanf("$w is between $w and $w",ta,tb,tc):
@@ -52,33 +51,48 @@ for ia,va in vect:
       else:
         echo "unknown situation ",va," ",vb
         quit()
-    elif ints==1:
-      if va[0]==vb[2]:continue
-      if va[2]==vb[1]:continue
-      if va[1]==vb[0]:continue
-      echo "unknown situation ",va," ",vb
-      quit()
+    #~ elif ints==1:
+      #~ if va[0]==vb[2]:continue
+      #~ if va[2]==vb[1]:continue
+      #~ if va[1]==vb[0]:continue
+      #~ echo "unknown situation ",va," ",vb
+      #~ quit()
 let target="X"
-for s in SUBS:echo s
+for i,s in SUBS:
+  echo i," ",s
 echo SUBS.len
 var conver:Table[string,string]
 for i,s in SUBS:
   let nn="SUBST" & $i
   for k in s:
     conver[k]=nn
-echo conver
-#~ quit()
-var M:Table[string, pos]
-var r,c:int
-var spot,refa,refb:string
-var loop=0
+#~ echo conver
+echo conver[target]
 proc gsn(s:string):string=
   return conver.getordefault(s,s)
+var r,c:int
+var spot,refa,refb:string
+var Newrules:seq[string] = @[]
+for line in Lines:
+  if line.scanf("$w is at $i,$i",spot,r,c):
+    Newrules.add line.replace(spot,spot.gsn)
+  if line.scanf("$w is between $w and $w",spot,refa,refb):
+    Newrules.add &"{spot.gsn} is between {refa.gsn} and {refb.gsn}"
+  if line.scanf("$w is $i,$i from $w",spot,r,c,refa):
+    Newrules.add &"{spot.gsn} is {r},{c} from {refa.gsn}"
+Newrules=Newrules.tohashset.toseq
+for i,r in Newrules:
+  echo i," ",r
+#~ quit()
+
+var M:Table[string, pos]
+
+var loop=0
 while target notin M:
   inc loop
   echo "looping ",loop
   var torem:seq[string] = @[]
-  for l in Lines:
+  for l in Newrules:
     if l.scanf("$w is at $i,$i",spot,r,c):
       M[spot.gsn]=(r,c)
       torem.add l
@@ -116,28 +130,13 @@ while target notin M:
         let nc=M[spot][1]-c
         M[refa]=(nr,nc)
         torem.add l
-  Lines.keepitif(it notin torem)
+  Newrules.keepitif(it notin torem)
   if torem.len==0:
     echo "nothing added ",M.len
     break
 echo "p1: shovel: ",M["SHOVEL"]
-#~ echo M["X".gsn]
-echo "X".gsn
-#~ var vect : seq[HashSet[string]]
-#~ for l in Lines:
-  #~ if l.scanf("$w is between $w and $w",spot,refa,refb):
-    #~ let tv=[spot,refa,refb].toHashset
-    #~ let cross=vect.filterit( (it*tv).len>=2)
-    #~ if cross.len > 0 :
-      #~ echo l," ",cross
-      #~ break
-    #~ else:
-      #~ vect.add tv   
-  #~ else:
-    #~ echo "unused ",l
-#~ for v in vect:
-  #~ echo "collected :",v
-
-#~ let ea = ["VPKJ", "QR", "STG"].toHashSet
-#~ let eb = ["VPKJ", "QR", "WMCWQ"].toHashSet
-#~ echo (ea*eb).len
+if "X" in M or "X".gsn in M:
+  echo M["X".gsn]
+else:
+  for i,line in Newrules:
+    echo "remnant : ",i," ",line
