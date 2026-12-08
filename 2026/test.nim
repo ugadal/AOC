@@ -162,23 +162,41 @@ proc posresolution():bool=
           return true
       else: bypos[n.pos]=n
   return false
-proc exists(t, s: node, dr, dc: int):bool=
+proc addable(da:distrule):bool=
+  if da.target==da.source: return false
+  let t=da.target
+  let s=da.source
+  let dr=da.dr
+  let dc=da.dc
   for db in distrules:
-    if (db.target == t and db.source == s and db.dr == dr and db.dc == dc) or
-       (db.target == s and db.source == t and db.dr == -dr and db.dc == -dc):
-      return true
-  return false
-    if da.source==db.source
+    if (db.target == t and db.source == s and db.dr == dr and db.dc == dc) or (db.target == s and db.source == t and db.dr == -dr and db.dc == -dc):
+      return false
+  return true
 proc newrules():bool=
   for mr in betweens:
     for dr in distrules:
       if dr.source==mr.a and dr.target==mr.b:
         let tdr=dr.dr div 2
         let tdc=dr.dc div 2
-        distrules.add distrule(target:mr.mid,source:dr.source,dr:tdr,dc:tdc)
-        distrules.add distrule(target:mr.mid,source:dr.target,dr:-tdr,dc:-tdc)
-        return true
-      
+        let nra=distrule(target:mr.mid,source:dr.source,dr:tdr,dc:tdc)
+        if addable(nra):
+          distrules.add nra
+          return true
+        let nrb=distrule(target: mr.mid, source: dr.target, dr: -tdr, dc: -tdc)
+        if addable(nrb):
+          distrules.add nrb
+          return true
+      if dr.source==mr.a and dr.target==mr.mid:
+        let nra=distrule(target:mr.b,source:mr.mid,dr:dr.dr,dc:dr.dc)
+        if addable(nra):
+          distrules.add nra
+          return true
+      if dr.source==mr.mid and dr.target==mr.a:
+        let nra=distrule(target: mr.b, source: mr.mid, dr: -dr.dr,dc: -dr.dc)
+        if addable(nra):
+          distrules.add nra
+          return true
+  return false      
 proc simplify():bool=
   result=false
   while applydist() : 
