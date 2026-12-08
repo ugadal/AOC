@@ -178,11 +178,22 @@ proc newrules():bool=
       if dr.source==mr.a and dr.target==mr.b:
         let tdr=dr.dr div 2
         let tdc=dr.dc div 2
-        let nra=distrule(target:mr.mid,source:dr.source,dr:tdr,dc:tdc)
+        let nra=distrule(target:mr.mid,source:mr.a,dr:tdr,dc:tdc)
         if addable(nra):
           distrules.add nra
           return true
-        let nrb=distrule(target: mr.mid, source: dr.target, dr: -tdr, dc: -tdc)
+        let nrb=distrule(target: mr.mid, source: mr.b, dr: -tdr, dc: -tdc)
+        if addable(nrb):
+          distrules.add nrb
+          return true
+      if dr.source==mr.b and dr.target==mr.a:
+        let tdr=dr.dr div 2
+        let tdc=dr.dc div 2
+        let nra=distrule(target:mr.mid,source:mr.a,dr: -tdr,dc: -tdc)
+        if addable(nra):
+          distrules.add nra
+          return true
+        let nrb=distrule(target: mr.mid, source: mr.b, dr: tdr, dc: tdc)
         if addable(nrb):
           distrules.add nrb
           return true
@@ -192,7 +203,17 @@ proc newrules():bool=
           distrules.add nra
           return true
       if dr.source==mr.mid and dr.target==mr.a:
-        let nra=distrule(target: mr.b, source: mr.mid, dr: -dr.dr,dc: -dr.dc)
+        let nra=distrule(target: mr.mid, source: mr.b, dr: dr.dr,dc: dr.dc)
+        if addable(nra):
+          distrules.add nra
+          return true
+      if dr.source==mr.b and dr.target==mr.mid:
+        let nra=distrule(target:mr.a,source:mr.mid,dr:dr.dr,dc:dr.dc)
+        if addable(nra):
+          distrules.add nra
+          return true
+      if dr.source==mr.mid and dr.target==mr.b:
+        let nra=distrule(target: mr.mid, source: mr.a, dr: dr.dr,dc: dr.dc)
         if addable(nra):
           distrules.add nra
           return true
@@ -214,6 +235,9 @@ proc simplify():bool=
   while distresolution() : 
     echo "dist simplified"
     result=true
+  while newrules():
+    echo "new rule "
+    result = true  
 while simplify():
   echo "simplified"
 echo AN["SHOVEL"]
