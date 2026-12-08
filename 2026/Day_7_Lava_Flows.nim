@@ -140,3 +140,4 @@ if "X" in M or "X".gsn in M:
 else:
   for i,line in Newrules:
     echo "remnant : ",i," ",line
+echo "p1: shovel: ",M["SHOVEL"]
