@@ -32,7 +32,7 @@ proc around(G:grid,p:pos):seq[pos]=
   return Dirs.filterit(G[p+it]!='#').mapit(it+p)
 #~ il y a une stupide association entre les robots et leur shelters
 #~ ils ne peuvent pas se croiser car ils sont isolés
-#~ il suffit de trouver le bfs pour chacun et de prendre le max
+#~ il suffit de trouver le bfs pour chacun
 proc bfs(G:grid, sp,ep:pos):int=
   var visited:seq[pos]
   var tovisit,newstack:seq[(pos,int)]
@@ -46,8 +46,6 @@ proc bfs(G:grid, sp,ep:pos):int=
         newstack.add (nxp,t+1)
       visited.add p
     swap newstack,tovisit
-#~ for i in 0 ..< robots.len:
-  #~ echo i," ",bfs(G,robots[i],shelters[i])
 var res=1
 for txtblock in "d10.txt".readfile.split("\n\n"):
   echo txtblock
@@ -56,3 +54,21 @@ for txtblock in "d10.txt".readfile.split("\n\n"):
   let she=G.extract('S')
   res*=(0 ..< rob.len).mapit(bfs(G,rob[it],she[it])).sum
 echo "p1: ",res
+#~ p2
+proc trymove(G:grid,sp:seq[pos],d:pos):seq[pos]=
+  for p in sp:
+    if G[p+d]=='.':result.add p+d
+    else:result.add p
+proc bfsp2(G:grid, sp,ep:seq[pos]):int=
+  var visited:seq[seq[pos]]
+  var tovisit,newstack:seq[seq[(pos,int)]]
+  tovisit.add (sp,0)
+  while tovisit.len>0:
+    newstack = @[]
+    for cp,t in tovisit:
+      if cp==ep:return t
+      if cp in visited:continue
+      for d in Dirs:
+        newstack.add (G.trymove(cp,d),t+1)
+    visited.add cp
+  swap tovisit,newstack
