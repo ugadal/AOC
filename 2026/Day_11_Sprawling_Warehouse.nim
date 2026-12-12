@@ -32,36 +32,42 @@ proc p1(txt:string)=
 type seg=(int,int)
 proc shv(v:seg,a:int):seg=
   return (v[0]-a,v[1]-a)
+proc shrv(v:seg,a:int):seg=
+  return (a-v[1],a-v[0])
 iterator filtlow(v: seg, i, a: int): seg =
-  let d0 = v[0] - i
-  let d1 = v[1] - i
-
-  if v[0] >= a:
-    yield v
-  elif d1 < a and v[1] < a:
-    yield (d0, d1)
-  else:
-    # Branche basse (x < a) : s'arrête à min(d1, a - 1)
-    let lowEnd = min(d1, a - 1)
-    if d0 <= lowEnd:
-      yield (d0, lowEnd)
-
-    # Branche haute (x >= a) : évite le doublon si i > 0
-    let highStart = max(v[0], a + max(0, i))
-    if highStart <= v[1]:
-      yield (highStart, v[1])
-
+  let z=a+i-1
+  if v[0]<=z:    yield (v[0]-i,min(a-1,v[1]-i))
+  if v[1]>=a:    yield (max(a,v[0]),v[1])
+iterator filthigh(v: seg, i, a: int): seg =
+  let z=a+i
+  if v[1]>z:    yield (max(v[0]-i,a+1),v[1]-i)
+  if v[0]<a+1:    yield (v[0],min(v[1],a))
+#~ iterator filtlowdn(v: seg, i, a: int): seg =
+  #~ let y=a+i
+  #~ if v[0]<y:    yield (v[0]-i,min(a-1,v[1]-i))
+  #~ if v[1]>=a:    yield (max(a,v[0]),v[1])
+  
  
 proc p2(txt:string)=
   var i,j:int
   var valid:seq[(int,int)]
   valid.add (2026,2026)
+  echo valid
   var AL =txt.splitlines
   AL.reverse()
   for l in AL:
     echo l
     if l.scanf("acc = acc + $i$.", i ):
       valid=valid.mapit(it.shv(i))
+      echo valid
+    if l.scanf("acc = $i - acc$.", i ):
+      valid=valid.mapit(it.shrv(i))
+      echo valid
+    if l.scanf("acc = acc + $i if acc > $i", i,j ):
+     valid = collect(newSeq):
+       for s in valid:
+         for part in filthigh(s,i,j): part
+     echo valid
     if l.scanf("acc = acc + $i if acc < $i", i,j ):
      valid = collect(newSeq):
        for s in valid:
@@ -75,3 +81,5 @@ for data in "d11.txt".readfile.split("\n\n"):
   
 let v=(1,1)
 echo v.shv(5)
+for p in filtlow((80,110),-6,100):
+  echo p
