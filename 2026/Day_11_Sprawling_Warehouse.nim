@@ -35,18 +35,13 @@ proc shv(v:seg,a:int):seg=
 proc shrv(v:seg,a:int):seg=
   return (a-v[1],a-v[0])
 iterator filtlow(v: seg, i, a: int): seg =
-  let z=a+i-1
-  if v[0]<=z:    yield (v[0]-i,min(a-1,v[1]-i))
+  let z=a+i
+  if v[0]<z:     yield (v[0]-i,min(a-1,v[1]-i))
   if v[1]>=a:    yield (max(a,v[0]),v[1])
 iterator filthigh(v: seg, i, a: int): seg =
   let z=a+i
-  if v[1]>z:    yield (max(v[0]-i,a+1),v[1]-i)
-  if v[0]<a+1:    yield (v[0],min(v[1],a))
-#~ iterator filtlowdn(v: seg, i, a: int): seg =
-  #~ let y=a+i
-  #~ if v[0]<y:    yield (v[0]-i,min(a-1,v[1]-i))
-  #~ if v[1]>=a:    yield (max(a,v[0]),v[1])
-  
+  if v[1] > z : yield ( max(a+1, v[0]-i), v[1]-i )
+  if v[0] <= a : yield ( v[0], min(a,v[1]))
  
 proc p2(txt:string)=
   var i,j:int
