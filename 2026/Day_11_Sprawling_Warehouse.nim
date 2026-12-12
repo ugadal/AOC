@@ -30,6 +30,15 @@ proc p1(txt:string)=
       echo "unknown ",line
   echo "p1: ",v
 type seg=(int,int)
+
+iterator filhigrev(v: seg, i, a: int): seg =
+  let z=i-a
+  if v[0]<z : yield ( max(i-v[1],a+1), i-v[0] )
+  if v[0]<=a : yield (v[0], min(a,v[1]))
+iterator fillowrev(v: seg, i, a: int): seg =
+  let z=i-a
+  if v[1]>z: yield(i-v[1],min(a-1,i-v[0]))
+  if v[1]>=a: yield(max(v[0],a),v[1])  
 proc shv(v:seg,a:int):seg=
   return (v[0]-a,v[1]-a)
 proc shrv(v:seg,a:int):seg=
@@ -50,31 +59,98 @@ proc p2(txt:string)=
   echo valid
   var AL =txt.splitlines
   AL.reverse()
+  proc simplify()=
+    block go:
+      echo "entry: ", valid.len
+      for i in 0 ..< valid.len - 1:
+        for j in i+1 ..< valid.len:
+          let (a,b)=valid[i]
+          let (c,d)=valid[j]
+          if c == b+1:
+            valid.del(j)
+            valid.del(i)
+            valid.add (a,d)
+            echo "simplified concat a"
+            dump((a,b,c,d))
+            break go
+          if b == c:
+            valid.del(j)
+            valid.del(i)
+            valid.add (a,d)
+            echo "simplified concat b"
+            dump((a,b,c,d))
+            break go
+          if d == a:
+            valid.del(j)
+            valid.del(i)
+            valid.add (c,b)
+            echo "simplified concat c"
+            dump((a,b,c,d))
+            break go
+          if a == d+1:
+            valid.del(j)
+            valid.del(i)
+            valid.add (c,b)
+            echo "simplified concat d "
+            dump((a,b,c,d))
+            break go
+          if a<c and b>c:
+            valid.del(j)
+            valid.del(i)
+            valid.add (a,d)
+            echo "simplified overlap a"
+            dump((a,b,c,d))
+            break go
+          if c<a and d>a:
+            valid.del(j)
+            valid.del(i)
+            valid.add (c,b)
+            echo "simplified overlap b"
+            dump((a,b,c,d))
+            break go
+            
+            
   for l in AL:
-    echo l
+    #~ echo l
     if l.scanf("acc = acc + $i$.", i ):
       valid=valid.mapit(it.shv(i))
-      echo valid
+      #~ echo valid
     if l.scanf("acc = $i - acc$.", i ):
       valid=valid.mapit(it.shrv(i))
-      echo valid
+      #~ echo valid
     if l.scanf("acc = acc + $i if acc > $i", i,j ):
      valid = collect(newSeq):
        for s in valid:
          for part in filthigh(s,i,j): part
-     echo valid
+     #~ echo valid
     if l.scanf("acc = acc + $i if acc < $i", i,j ):
      valid = collect(newSeq):
        for s in valid:
          for part in filtlow(s,i,j): part
-     echo valid
-for data in "d11ex.txt".readfile.split("\n\n"):
-  p1(data.strip)
-  p2(data.strip)
+     #~ echo valid
+    if l.scanf("acc = $i - acc if acc < $i", i,j ):
+     valid = collect(newSeq):
+       for s in valid:
+         for part in fillowrev(s,i,j): part
+     #~ echo valid
+    if l.scanf("acc = $i - acc if acc > $i", i,j ):
+     valid = collect(newSeq):
+       for s in valid:
+         for part in filhigrev(s,i,j): part
+     #~ echo valid
+    valid=valid.toset.toseq
+    #~ echo valid
+    simplify()
+    #~ echo valid
+  valid.sort
+  echo valid.mapit(it[1]-it[0]+1).sum
 for data in "d11.txt".readfile.split("\n\n"):
   p1(data.strip)
+  p2(data.strip)
+#~ for data in "d11.txt".readfile.split("\n\n"):
+  #~ p1(data.strip)
   
-let v=(1,1)
-echo v.shv(5)
-for p in filtlow((80,110),-6,100):
-  echo p
+#~ let v=(1,1)
+#~ echo v.shv(5)
+#~ for p in filtlow((80,110),-6,100):
+  #~ echo p

@@ -47,4 +47,15 @@ iterator filthigh(v: seg, i, a: int): seg =
   let z=a+i
   if v[1] > z : yield ( max(a+1, v[0]-i), v[1]-i )
   if v[0] <= a : yield ( v[0], min(a,v[1])
-  
+ 
+ acc = 4769 - acc if acc < 2385
+==========================================================
+500-d if d<100
+
++inf >> 400      100 .. + Inf
+
+
+ 
+ 
+ 
+ 
