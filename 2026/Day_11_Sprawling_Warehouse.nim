@@ -60,11 +60,16 @@ proc p2(txt:string)=
   var AL =txt.splitlines
   AL.reverse()
   proc simplify()=
+    var i=0
     block go:
       echo "entry: ", valid.len
-      for i in 0 ..< valid.len - 1:
-        for j in i+1 ..< valid.len:
-          let (a,b)=valid[i]
+      #~ for i in 0 ..< valid.len - 1:
+      while i < valid.len-1:
+        let (a,b)=valid[i]
+        var j=i+1
+        while j < valid.len:
+        #~ for j in i+1 ..< valid.len:
+          #~ let (a,b)=valid[i]
           let (c,d)=valid[j]
           if c == b+1:
             valid.del(j)
@@ -108,7 +113,8 @@ proc p2(txt:string)=
             echo "simplified overlap b"
             dump((a,b,c,d))
             break go
-            
+          inc j
+        inc i
             
   for l in AL:
     #~ echo l
