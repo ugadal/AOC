@@ -28,7 +28,7 @@ proc mkmap(t:string):map =
   result.mp=d.join("")
   
 proc extractinfo(t:string)=
-  let (_,roomname,b,c)=t.scantuple(st)
+  let (found,roomname,b,c)=t.scantuple(st)
   let tm=mkmap(b)
   let tz=mkmap(c)
   tz.nice
