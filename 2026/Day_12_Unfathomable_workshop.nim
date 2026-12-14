@@ -4,8 +4,8 @@ import sugar
 import memo
 import strscans
 import algorithm
-#~ let parts="d12ex.txt".readfile.strip.split("\n\n\n")
-let parts="d12.txt".readfile.strip.split("\n\n\n")
+let parts="d12ex.txt".readfile.strip.split("\n\n\n")
+#~ let parts="d12.txt".readfile.strip.split("\n\n\n")
 const st=r"""Room "$c":
 
 $*
@@ -14,7 +14,8 @@ $*$."""
 
 type 
   rock = (int,int)
-  conn = (int,int)
+  conn = (rock,rock,int)
+  path = seq[rock]
   map = object
     mp : string
     w : int
@@ -36,7 +37,28 @@ proc fill(m:var map)=
         if car.count('#')==3:
           m.G[(row,col)]='#'
           m.fill
-  
+  proc flood(m:var map,sp:rock)=
+    if m.G[sp]=='#':return
+    var newstack,tovisit,visited:Hashset[rock]
+    var cl=0
+    tovisit.incl sp
+    while tovisit.len>0:
+      newstack.clear
+      for p in tovisit:
+        let (row,col) = p
+        if row==0:m.C.add (sp,p,cl)
+        if row==m.w-1:m.C.add (sp,p,cl)
+        if col==0:m.C.add (sp,p,cl)
+        if col==m.w-1:m.C.add (sp,p,cl)
+        let around=[(row-1,col),(row+1,col),(row,col+1),(row,col-1)]
+        for np in around.filterit(it in m.G).filterit(m.G[it]=='.'):
+          newstack.incl np
+        visited.incl p
+      tovisit = newstack - visited 
+      inc cl
+  m.nice
+  m.flood((m.w div 2,0))
+  echo "connections identified ",m.C
 proc mkmap(t:string):map =
   let d=t.splitlines
   result.w=d.len
@@ -51,7 +73,7 @@ proc extractinfo(t:string)=
   echo "==============="
   tz.nice
   tz.fill
-  tz.nice
+  #~ tz.nice
 
 for i,p in parts:
   p.extractinfo
