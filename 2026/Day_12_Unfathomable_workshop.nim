@@ -4,8 +4,8 @@ import sugar
 import memo
 import strscans
 import algorithm
-let parts = "d12ex.txt".readfile.strip.split("\n\n\n")
-#~ let parts="d12.txt".readfile.strip.split("\n\n\n")
+#~ let parts = "d12ex.txt".readfile.strip.split("\n\n\n")
+let parts="d12.txt".readfile.strip.split("\n\n\n")
 const st = r"""Room "$c":
 
 $*
