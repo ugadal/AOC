@@ -4,8 +4,8 @@ import sugar
 import memo
 import strscans
 import algorithm
-let parts = "d12ex.txt".readfile.strip.split("\n\n\n")
-#~ let parts="d12.txt".readfile.strip.split("\n\n\n")
+#~ let parts = "d12ex.txt".readfile.strip.split("\n\n\n")
+let parts="d12.txt".readfile.strip.split("\n\n\n")
 let pw=parts[0].splitlines[2].len
 let left=(pw div 2,0)
 let right=(pw div 2,pw-1)
@@ -130,142 +130,48 @@ proc newconnect(name:char)=
   var tm=ATM[name]
   var NG: Table[(int,int),simcross]
   proc blocked(p:pos,c:seq[int]):bool=
-   #~ echo c," ",p
    return c.allit(NG[p][it]==0)
-  for p in cover(0,pw-1,0,pw-1): NG[p]=tz.dis
-  var changed=true
-  #~ echo NG
-  while changed:
-    changed=false
-    for p in cover(1,pw-1,1,pw-1): 
-      if NG[p][0]>0:
-        if p.lef.blocked(rigset) or p.up.blocked(botset):
-          NG[p][0]=0
-          changed=true  
+  for p in cover(0,pw-1,0,pw-1): 
+    NG[p]=ATZ[tm.G[p]].dis
+  #~ for p in cover(0,pw-1,0,pw-1):
+    #~ echo p," pre ",NG[p]
+  #~ proc flood(sp:pos,ed:seq[int])=
+    #~ var newstack,tovisit=seq[pos,seq[int]]
     
-    for p in cover(0,pw-1,1,pw-2): 
-      if NG[p][1]>0:
-        if p.lef.blocked(rigset) or p.rig.blocked(lefset):
-          NG[p][1]=0
-          changed=true  
-    
-    for p in cover(0,pw-2,1,pw-1): 
-      if NG[p][2]>0:
-        if p.lef.blocked(rigset) or p.bot.blocked(topset):
-          NG[p][2]=0
-          changed=true  
-    
-    for p in cover(1,pw-1,0,pw-2): 
-      if NG[p][3]>0:
-        if p.up.blocked(botset) or p.rig.blocked(lefset):
-          NG[p][3]=0
-          changed=true  
-    
-    for p in cover(1,pw-2,0,pw-1): 
-      if NG[p][4]>0:
-        if p.up.blocked(botset) or p.bot.blocked(topset):
-          NG[p][4]=0
-          changed=true  
-    
-    for p in cover(0,pw-2,0,pw-2): 
-      if NG[p][5]>0:
-        if p.rig.blocked(lefset) or p.bot.blocked(topset):
-          NG[p][5]=0
-          changed=true  
-  echo NG[left]
-  echo NG[top]
-  echo NG[right]
-  echo NG[bottom]
-proc connect(name:char,lvl:int)=
-  echo name
-  var tz=ATZ[name]
-  var tm=ATM[name]
-  var NG: Table[(int,int),crossing]
-  for c in 0 ..< pw:
-    NG.mgetorput((-1,c)).D= @[(Down,0)]
-  for row in 0 ..< pw:
-    dump(row)
-    NG.mgetorput((row,-1)).R= @[(Right,0)]  
-    for col in 0 ..< tz.w:
-      dump(col)
-      NG[(row,col)]= (L: @[], R: @[], T: @[], D: @[])
-      let cc=tm.G[(row,col)]
-      var tszc=ATZ[cc].CL[lvl-1] 
-      if NG[(row-1,col)].D.len==0:
-        tszc.keepitif(it[0]!=Top)
-        tszc.keepitif(it[1]!=Top)
-      if NG[(row,col-1)].R.len==0:
-        tszc.keepitif(it[0]!=Left)
-        tszc.keepitif(it[1]!=Left)
-      for (source,target,dist) in tszc:
-        case source
-          of Top: NG[(row,col)].T.add (target,dist)
-          of Right: NG[(row,col)].R.add (target,dist)
-          of Left: NG[(row,col)].L.add (target,dist)
-          of Bottom: NG[(row,col)].D.add (target,dist)
-          else:discard
-      dump(("final res ",row,col,NG[(row,col)]))
-    NG[(row,pw)] = (L: @[(Left,0)], R: @[], T: @[], D: @[])
-  for c in 0 ..< pw:
-    NG.mgetorput((pw,c)).T= @[(Top,0)]
-  for c in 0 ..< pw:
-    dump (("faketop",c,NG[(-1,c)].D))
-  for r in 0 ..< pw:
-    dump (("fakeleft",r,NG[(r,-1)].R))
-    for c in 0 ..< pw:
-      dump ((r,c,NG[(r,c)]))
   var changed=true
   while changed:
-    echo "in change loop"
     changed=false
-    #~ pas de R elimine L a droite
-    for row in 0 ..< pw:
-      for col in 0 ..< pw:
-        if NG[(row,col)].R.len==0 and NG[(row,col+1)].L.len>0: 
-          NG[(row,col+1)].L = @[]
-          NG[(row,col+1)].T.keepitif(it[0]!=Left)
-          NG[(row,col+1)].R.keepitif(it[0]!=Left)
-          NG[(row,col+1)].D.keepitif(it[0]!=Left)
-          changed=true
-          echo "clean left of ",row," ",col+1
-    #~ pas de L elimine R a gauche
-    for row in 0 ..< pw:
-      for col in 0 ..< pw:
-        if NG[(row,col)].L.len==0 and NG[(row,col-1)].R.len>0: 
-          NG[(row,col-1)].R = @[]
-          NG[(row,col-1)].T.keepitif(it[0]!=Right)
-          NG[(row,col-1)].L.keepitif(it[0]!=Right)
-          NG[(row,col-1)].D.keepitif(it[0]!=Right)          
-          changed=true
-          echo "clean right of ",row," ",col-1," ",NG[(row,col)]
-    #~ pas de T elimine D au dessus
-    for row in 0 ..< pw:
-      for col in 0 ..< pw:
-        if NG[(row,col)].T.len==0 and NG[(row-1,col)].D.len>0: 
-          NG[(row-1,col)].D = @[]
-          NG[(row-1,col)].T.keepitif(it[0]!=Bottom)
-          NG[(row-1,col)].L.keepitif(it[0]!=Bottom)
-          NG[(row-1,col)].R.keepitif(it[0]!=Bottom)          
-          changed=true
-          echo "clean down of ",row-1," ",col
-    #~ pas de D elimine T en dessous
-    for row in 0 ..< pw:
-      for col in 0 ..< pw:
-        if NG[(row,col)].D.len==0 and NG[(row+1,col)].T.len>0: 
-          NG[(row+1,col)].T = @[]
-          NG[(row+1,col)].D.keepitif(it[0]!=Top)
-          NG[(row+1,col)].L.keepitif(it[0]!=Top)
-          NG[(row+1,col)].R.keepitif(it[0]!=Top)                    
-          changed=true
-          echo "clean top of ",row+1," ",col
-          
-          
-  #~ for c in 0 ..< pw:
-    #~ dump (("faketop",c,NG[(-1,c)].D))
-  for r in 0 ..< pw:
-    #~ dump (("fakeleft",r,NG[(r,-1)].R))
-    for c in 0 ..< pw:
-      if NG[(r,c)] != (L: @[], R: @[], T: @[], D: @[]) : dump ((r,c,NG[(r,c)]))
+    #~ check left
+    for p in cover(0,pw-1,1,pw-1):
+      if p.lef.blocked(rigset):
+        for z in lefset: 
+          if NG[p][z]>0:
+            NG[p][z]=0
+            changed=true  
+    #~ check right
+    for p in cover(0,pw-1,0,pw-2):
+      if p.rig.blocked(lefset):
+        for z in rigset: 
+          if NG[p][z]>0:
+            NG[p][z]=0
+            changed=true  
+    #~ check top
+    for p in cover(1,pw-1,0,pw-1):
+      if p.up.blocked(botset):
+        for z in topset: 
+          if NG[p][z]>0:
+            NG[p][z]=0
+            changed=true  
+    #~ check down
+    for p in cover(0,pw-2,0,pw-1):
+      if p.bot.blocked(topset):
+        for z in botset: 
+          if NG[p][z]>0:
+            NG[p][z]=0
+            changed=true  
+
+  for p in cover(0,pw-1,0,pw-1):
+    echo p," ",NG[p]
 proc extractinfo(t: string) =
   let (found, roomname, b, c) = t.scantuple(st)
   let tm = mkmap(b)
@@ -280,9 +186,14 @@ proc extractinfo(t: string) =
 for i, p in parts:
   p.extractinfo
 echo ATZ['T'].dis
+echo ATM['T'].G
 for k,v in ATZ:
   echo k, ' ',v.dis
   newconnect(k)  
+#~ for k,v in ATZ.mpairs:
+  #~ swap(v.dis,v.ndis)
+  #~ newconnect(k)  
+  
 #~ connect('2',1)
 #~ let zzz=('A','T',45)
 #~ let zzz = @['A','T',45]
@@ -291,4 +202,4 @@ for k,v in ATZ:
 #~ dump('B' in zzz)
 #~ dump(45 in zzz)
 #~ dump(4 in zzz)
-echo (0,0).lef
+#~ echo (0,0).lef
