@@ -4,8 +4,8 @@ import sugar
 import memo
 import strscans
 import algorithm
-#~ let parts = "d12ex.txt".readfile.strip.split("\n\n\n")
-let parts="d12.txt".readfile.strip.split("\n\n\n")
+let parts = "d12ex.txt".readfile.strip.split("\n\n\n")
+#~ let parts="d12.txt".readfile.strip.split("\n\n\n")
 let pw=parts[0].splitlines[2].len
 let left=(pw div 2,0)
 let right=(pw div 2,pw-1)
@@ -17,7 +17,10 @@ const
   Right = 'R'
   Top = 'T'
   Bottom = 'B'
-
+  lefset = @[0,1,2]
+  topset = @[0,3,4]
+  rigset = @[1,3,5]
+  botset = @[2,4,5]
 const st = r"""Room "$c":
 
 $*
@@ -26,10 +29,12 @@ $*$."""
 
 type
   rock = (int, int)
+  pos = rock
   conn = (char, char, int)
   path = seq[rock]
   simpleconnec= (char,int)
   crossing = tuple[L,R,T,D: seq[simpleconnec]]
+  simcross = array[6, int]
   map = object
     mp: string
     w: int
@@ -37,6 +42,7 @@ type
     C: seq[conn]
     CL: Table[int,seq[conn]]
     G: Table[rock, char]
+    dis,ndis: simcross
 proc getlabel(p:rock):char=
   if p==top:return 'T'
   if p==bottom:return 'B'
@@ -92,9 +98,86 @@ proc integrate(tz:var map,lvl:int)=
   tz.flood ((tz.w div 2,tz.w-1 ))
   tz.flood ((tz.w-1,tz.w div 2))
   tz.flood ((0,tz.w div 2))
-  echo tz.CL[0]
+  #~ echo tz.CL[0]
+  for (a,b,c)  in tz.CL[0]:
+    #~ echo a,b,c
+    if a=='L' and b=='T':tz.dis[0]=c
+    elif a=='L' and b=='R':tz.dis[1]=c
+    elif a=='L' and b=='B':tz.dis[2]=c
+    elif a=='T' and b=='R':tz.dis[3]=c
+    elif a=='T' and b=='B':tz.dis[4]=c
+    elif a=='R' and b=='B':tz.dis[5]=c
 var ATM,ATZ:Table[char,map]
+iterator cover(rd,rf,cd,cf:int):pos=
+  for row in rd .. rf :
+    for col in cd .. cf :
+      yield(row,col)
+proc lef(p:pos):pos=
+  let (r,c) = p
+  return (r,c-1)
+proc up(p:pos):pos=
+  let (r,c) = p
+  return (r-1,c)
+proc bot(p:pos):pos=
+  let (r,c) = p
+  return (r+1,c)
+proc rig(p:pos):pos=
+  let (r,c) = p
+  return (r,c+1)
+proc newconnect(name:char)=
+  echo name
+  var tz=ATZ[name]
+  var tm=ATM[name]
+  var NG: Table[(int,int),simcross]
+  proc blocked(p:pos,c:seq[int]):bool=
+   #~ echo c," ",p
+   return c.allit(NG[p][it]==0)
+  for p in cover(0,pw-1,0,pw-1): NG[p]=tz.dis
+  var changed=true
+  #~ echo NG
+  while changed:
+    changed=false
+    for p in cover(1,pw-1,1,pw-1): 
+      if NG[p][0]>0:
+        if p.lef.blocked(rigset) or p.up.blocked(botset):
+          NG[p][0]=0
+          changed=true  
+    
+    for p in cover(0,pw-1,1,pw-2): 
+      if NG[p][1]>0:
+        if p.lef.blocked(rigset) or p.rig.blocked(lefset):
+          NG[p][1]=0
+          changed=true  
+    
+    for p in cover(0,pw-2,1,pw-1): 
+      if NG[p][2]>0:
+        if p.lef.blocked(rigset) or p.bot.blocked(topset):
+          NG[p][2]=0
+          changed=true  
+    
+    for p in cover(1,pw-1,0,pw-2): 
+      if NG[p][3]>0:
+        if p.up.blocked(botset) or p.rig.blocked(lefset):
+          NG[p][3]=0
+          changed=true  
+    
+    for p in cover(1,pw-2,0,pw-1): 
+      if NG[p][4]>0:
+        if p.up.blocked(botset) or p.bot.blocked(topset):
+          NG[p][4]=0
+          changed=true  
+    
+    for p in cover(0,pw-2,0,pw-2): 
+      if NG[p][5]>0:
+        if p.rig.blocked(lefset) or p.bot.blocked(topset):
+          NG[p][5]=0
+          changed=true  
+  echo NG[left]
+  echo NG[top]
+  echo NG[right]
+  echo NG[bottom]
 proc connect(name:char,lvl:int)=
+  echo name
   var tz=ATZ[name]
   var tm=ATM[name]
   var NG: Table[(int,int),crossing]
@@ -196,7 +279,11 @@ proc extractinfo(t: string) =
   
 for i, p in parts:
   p.extractinfo
-connect('2',1)
+echo ATZ['T'].dis
+for k,v in ATZ:
+  echo k, ' ',v.dis
+  newconnect(k)  
+#~ connect('2',1)
 #~ let zzz=('A','T',45)
 #~ let zzz = @['A','T',45]
 #~ dump('A' in zzz)
@@ -204,3 +291,4 @@ connect('2',1)
 #~ dump('B' in zzz)
 #~ dump(45 in zzz)
 #~ dump(4 in zzz)
+echo (0,0).lef
