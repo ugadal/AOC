@@ -124,20 +124,90 @@ proc bot(p:pos):pos=
 proc rig(p:pos):pos=
   let (r,c) = p
   return (r,c+1)
-proc newconnect(name:char)=
+proc getcid(pa,pb:pos):int=
+  #~ echo "getcid ",pa," ",pb
+  let cw = [left,top,right,bottom]
+  var a=0
+  var b=0
+  while cw[a] != pa : inc a
+  while cw[b] != pb : inc b
+  if a>b : swap(a,b)
+  if a==0 : return b-1
+  return a+b
+#~ proc newconnect(name:char)=
+iterator newconnect(name:char):(int,int)=
   echo name
   var tz=ATZ[name]
+  tz.ndis = [0,0,0,0,0,0]
   var tm=ATM[name]
   var NG: Table[(int,int),simcross]
   proc blocked(p:pos,c:seq[int]):bool=
    return c.allit(NG[p][it]==0)
   for p in cover(0,pw-1,0,pw-1): 
-    NG[p]=ATZ[tm.G[p]].dis
-  #~ for p in cover(0,pw-1,0,pw-1):
-    #~ echo p," pre ",NG[p]
-  #~ proc flood(sp:pos,ed:seq[int])=
-    #~ var newstack,tovisit=seq[pos,seq[int]]
-    
+    NG[p] = ATZ[tm.G[p]].dis
+  iterator lflood(sp:pos,dir:char):(int,int)=
+    var tovisit,newstack : seq[(pos,char,int)]
+    tovisit.add (sp,dir,0)
+    var visited:Hashset[pos]
+    while tovisit.len > 0 :
+      newstack = @[]
+      for (p,d,l) in tovisit:   
+        if p in visited:continue
+        if p == left and p != sp :
+            let tc=getcid(sp,p)
+            let lastmove= lefset.mapit(NG[p][it]).sum
+            #~ echo "ndis pos ",tc," ",l+lastmove
+            #~ tz.ndis[tc]=l+lastmove
+            yield (tc,l+lastmove)
+            continue
+        if p == bottom and p != sp :
+            let tc=getcid(sp,p)
+            let lastmove= botset.mapit(NG[p][it]).sum
+            #~ echo "ndis pos ",tc," ",l+lastmove
+            tz.ndis[tc]=l+lastmove
+            yield (tc,l+lastmove)
+            continue
+        if p == right and p != sp :
+            let tc=getcid(sp,p)
+            let lastmove= rigset.mapit(NG[p][it]).sum
+            #~ echo "ndis pos ",tc," ",l+lastmove
+            tz.ndis[tc]=l+lastmove
+            yield (tc,l+lastmove)
+            continue
+        if p == top and p != sp :
+            let tc=getcid(sp,p)
+            let lastmove= topset.mapit(NG[p][it]).sum
+            #~ echo "ndis pos ",tc," ",l+lastmove
+            tz.ndis[tc]=l+lastmove
+            yield (tc,l+lastmove)
+            continue
+             
+        case d
+          of 'L':
+            if NG[p][0]>0:newstack.add (p.up,'D',l+NG[p][0])
+            if NG[p][1]>0:newstack.add (p.rig,'L',l+NG[p][1])
+            if NG[p][2]>0:newstack.add (p.bot,'T',l+NG[p][2])
+          of 'T':
+            #~ echo "in T : ",p," ",NG[p]
+            if NG[p][0]>0:newstack.add (p.lef,'R',l+NG[p][0])
+            if NG[p][3]>0:newstack.add (p.rig,'L',l+NG[p][3])
+            if NG[p][4]>0:newstack.add (p.bot,'T',l+NG[p][4])
+          of 'R':
+            if NG[p][1]>0:newstack.add (p.lef,'R',l+NG[p][1])
+            if NG[p][3]>0:newstack.add (p.up,'D',l+NG[p][3] )
+            if NG[p][5]>0:newstack.add (p.bot,'T',l+NG[p][5])
+          of 'D':
+            if NG[p][2]>0:newstack.add (p.lef,'R',l+NG[p][2])
+            if NG[p][4]>0:newstack.add (p.up,'D',l+NG[p][4] )
+            if NG[p][5]>0:newstack.add (p.rig,'L',l+NG[p][5])
+          else:
+            discard
+        visited.incl p
+      #~ echo "visited", visited
+      #~ echo tovisit
+      #~ echo "newstack", newstack
+      swap(tovisit, newstack)
+      #~ quit()
   var changed=true
   while changed:
     changed=false
@@ -170,8 +240,13 @@ proc newconnect(name:char)=
             NG[p][z]=0
             changed=true  
 
-  for p in cover(0,pw-1,0,pw-1):
-    echo p," ",NG[p]
+  #~ for p in cover(0,pw-1,0,pw-1): echo p," ",NG[p]
+  #~ echo left
+  for x in lflood(left,'L'):yield x
+  for x in lflood(top,'T'):yield x
+  for x in lflood(right,'R'):yield x
+  for x in lflood(bottom,'D'):yield x
+  echo "ndis ",tz.ndis
 proc extractinfo(t: string) =
   let (found, roomname, b, c) = t.scantuple(st)
   let tm = mkmap(b)
@@ -187,19 +262,14 @@ for i, p in parts:
   p.extractinfo
 echo ATZ['T'].dis
 echo ATM['T'].G
-for k,v in ATZ:
-  echo k, ' ',v.dis
-  newconnect(k)  
-#~ for k,v in ATZ.mpairs:
-  #~ swap(v.dis,v.ndis)
-  #~ newconnect(k)  
-  
-#~ connect('2',1)
-#~ let zzz=('A','T',45)
-#~ let zzz = @['A','T',45]
-#~ dump('A' in zzz)
-#~ dump('T' in zzz)
-#~ dump('B' in zzz)
-#~ dump(45 in zzz)
-#~ dump(4 in zzz)
-#~ echo (0,0).lef
+for run in 0 .. 8:
+  for k,v in ATZ.mpairs:
+    #~ echo k, ' ',v.dis
+    #~ echo "pre ",k, ' ',v.ndis
+    for (co,lv) in newconnect(k):
+      v.ndis[co]=lv
+    #~ echo "aft ",k, ' ',v.ndis
+  for k,v in ATZ.mpairs:
+    #~ echo k
+    swap(v.dis,v.ndis)
+echo "T ", ATZ['T'].dis  
