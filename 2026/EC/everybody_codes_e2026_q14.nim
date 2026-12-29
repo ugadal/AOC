@@ -41,7 +41,7 @@ for k,v in N:
     let voisin=N.getOrDefault(ap, '.')
     if v==voisin:continue
     D.mgetorput((v,voisin),0)+=1    
-echo "p1: ",res div 2
+#~ echo "p1: ",res div 2
 #~ let ns=alphabet.len
 let Dsorted = D.pairs.toSeq.sortedByIt(it[1])
 var visited:HashSet[char]
@@ -78,3 +78,51 @@ for (k,v) in Dsorted:
         res.inc v
         break
 echo "p2: ",res
+echo "rewritten"
+type 
+  gridpos = (int,int)
+  map = Table[gridpos,char]
+var NR,NC:int
+
+proc parsemap(txt:seq[string]) : map =
+  NR=txt.len + 2
+  NC=txt[0].len + 2
+  for r,row in txt:
+    for col,c in row:
+      let p=(r+1,col+1)
+      result[p]=c
+  for c in 0 .. NC: 
+    result[(0,c)]='#'
+    result[(NR-1,c)]='#'
+  for r in 0 .. NR: 
+    result[(r,0)]='#'
+    result[(r,NC-1)]='#'
+  #~ dump (NR,NC)
+
+iterator newaround(p:gridpos):gridpos=
+  let (r,c)=p
+  for (dr,dc) in [(-1,0),(1,0),(0,-1),(0,1)]:
+    let nr=r+dr
+    let nc=c+dc
+    if 0<=nr and nr<NR and 0<=nc and nc<NC:
+      yield (nr,nc)
+proc p1(m:map):int=
+  var ttl=0
+  for r in 0 ..< NR:
+    for c in 0 ..< NC:
+      let p=(r,c)
+      for v in p.newaround:
+        if m[p] != m[v]: inc ttl
+  return ttl div 2
+
+var M=dex1.parsemap
+echo "ex_p1 ",M.p1
+M=dp1.parsemap
+echo "   p1 ",M.p1
+proc moki(m:map)=
+  let symb=m.values.toseq.toHashSet
+  echo symb
+
+M=dp2.parsemap
+M.moki
+#~ echo "p1 ",M.p1

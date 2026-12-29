@@ -1,94 +1,103 @@
-import sugar
+## AoC, jour 12 : Unfathomable workshop
+##
+## Chaque salle a 4 portes. On ne retient d'une salle que les 6 distances
+## porte à porte (en nombre de cases, 0 = pas de passage). Au niveau 0 elles
+## se lisent dans le labyrinthe ; au niveau n+1, on les obtient en assemblant
+## les salles de niveau n selon le plan de la salle.
+
+import std/[strutils, sequtils, tables, heapqueue, os]
+
+const
+  Levels = 9
+  # Portes : 0 = gauche, 1 = haut, 2 = droite, 3 = bas
+  Pairs = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+
 type
-  Aiguille = tuple [step, stpos, moves: int]
-import std/[math, strutils, sequtils]
+  Pos = tuple[r, c: int]
+  Edge = tuple[to: Pos, cost: int]
+  Dists = array[6, int]               # une distance par paire de Pairs
+  Room = object
+    name: char
+    plan, maze: seq[string]
 
-proc advance(a: Aiguille, dt: int): Aiguille =
-  result = a
-  result.stpos = euclMod(a.stpos + dt * sgn(a.step), abs(a.step))
-  result.moves -= dt
+proc parseRoom(block_text: string): Room =
+  let sections = block_text.split("\n\n")
+  Room(name: sections[0].split('"')[1][0],
+       plan: sections[1].splitLines,
+       maze: sections[2].splitLines)
 
-proc mirror(a: Aiguille): Aiguille =
-  # Symétrie miroir pour ramener les rotations CCW en CW
-  result = a
-  result.step = -a.step
-  result.stpos = euclMod(-a.stpos, abs(a.step))
+proc dijkstra(start: Pos, edges: proc (p: Pos): seq[Edge]): Table[Pos, int] =
+  ## Plus courtes distances depuis `start`.
+  result = {start: 0}.toTable
+  var queue = [(0, start)].toHeapQueue
+  while queue.len > 0:
+    let (d, p) = queue.pop()
+    if d > result[p]: continue        # entrée périmée
+    for (next, cost) in edges(p):
+      let nd = d + cost
+      if nd < result.getOrDefault(next, int.high):
+        result[next] = nd
+        queue.push((nd, next))
 
-proc cross(x, y: Aiguille): int =
-  # 1. Cas d'arrêt complet
-  if x.moves == 0 and y.moves == 0:
-    return 0
+proc mazeDists(maze: seq[string]): Dists =
+  ## Niveau 0 : distances dans le labyrinthe lui-même.
+  let
+    n = maze.len
+    mid = n div 2
+    doors: array[4, Pos] = [(mid, 0), (0, mid), (mid, n-1), (n-1, mid)]
 
-  # 2. Normalisation du mouvement : x a toujours des pas restants (x.moves > 0)
-  if x.moves == 0:
-    return cross(y, x)
+  proc isOpen(p: Pos): bool =
+    p.r in 0 ..< n and p.c in 0 ..< n and maze[p.r][p.c] == '.'
 
-  # 3. Normalisation du sens : x tourne toujours en CW (x.step > 0)
-  if x.step < 0:
-    return cross(mirror(x), mirror(y))
+  proc neighbours(p: Pos): seq[Edge] =
+    for (dr, dc) in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+      let q: Pos = (p.r + dr, p.c + dc)
+      if q.isOpen: result.add((q, 1))
 
-  let N = abs(x.step * y.step)
+  for i, (a, b) in Pairs:
+    if doors[a].isOpen:
+      let dist = dijkstra(doors[a], neighbours)
+      if doors[b] in dist:
+        result[i] = dist[doors[b]] + 1   # +1 : on compte la case de départ
 
-  # 4. Phase 2 : y est figée, x tourne seule autour d'elle
-  if y.moves == 0:
-    var delta = euclMod(y.stpos * x.step - x.stpos * abs(y.step), N)
-    if delta == 0: delta = N # Le point de départ de la phase ne compte pas
-    let distrel = x.moves * abs(y.step)
-    return if distrel < delta: 0 else: 1 + (distrel - delta) div N
+proc planDists(plan: seq[string], inner: Table[char, Dists]): Dists =
+  ## Niveau n+1 : les sommets du graphe sont les portes entre sous-salles.
+  ## En coordonnées doublées, deux salles voisines partagent la même porte.
+  var graph: Table[Pos, seq[Edge]]
+  for r, row in plan:
+    for c, name in row:
+      let doors: array[4, Pos] =
+        [(2*r+1, 2*c), (2*r, 2*c+1), (2*r+1, 2*c+2), (2*r+2, 2*c+1)]
+      for i, (a, b) in Pairs:
+        let cost = inner[name][i]
+        if cost > 0:
+          graph.mgetOrPut(doors[a], @[]).add((doors[b], cost))
+          graph.mgetOrPut(doors[b], @[]).add((doors[a], cost))
 
-  let tm = min(x.moves, y.moves)
+  proc neighbours(p: Pos): seq[Edge] = graph.getOrDefault(p)
 
-  # 5. Phase 1 - Sens inverses (x est CW > 0, y est CCW < 0)
-  if y.step < 0:
-    let
-      ay = abs(y.step)
-      dv = x.step + ay
-    var delta = euclMod(y.stpos * x.step - x.stpos * ay, N)
-    if delta == 0: delta = N
-    let distrel = tm * dv
-    let p1 = if distrel < delta: 0 else: 1 + (distrel - delta) div N
-    return p1 + cross(advance(x, tm), advance(y, tm))
+  let
+    n = plan.len
+    outer: array[4, Pos] = [(n, 0), (0, n), (n, 2*n), (2*n, n)]
+  for i, (a, b) in Pairs:
+    result[i] = dijkstra(outer[a], neighbours).getOrDefault(outer[b], 0)
 
-  # 6. Phase 1 - Même sens et même vitesse : 0 croisement tant que les deux bougent
-  if x.step == y.step:
-    return cross(advance(x, tm), advance(y, tm))
+proc main() =
+  let
+    path = if paramCount() > 0: paramStr(1) else: "d12.txt"
+    rooms = readFile(path).replace("\r", "").strip
+              .split("\n\n\n").map(parseRoom)
 
-  # 7. Phase 1 - Même sens et vitesses différentes (x est la plus rapide)
-  if x.step > y.step:
-    return cross(y, x)
+  var dists: Table[char, Dists]
+  for room in rooms:
+    dists[room.name] = mazeDists(room.maze)
 
-  let dv = y.step - x.step
-  var delta = euclMod(y.stpos * x.step - x.stpos * y.step, N)
-  if delta == 0: delta = N
-  let distrel = tm * dv
-  let p1 = if distrel < delta: 0 else: 1 + (distrel - delta) div N
+  for level in 1 .. Levels:
+    var next: Table[char, Dists]
+    for room in rooms:
+      next[room.name] = planDists(room.plan, dists)
+    dists = next
 
-  return p1 + cross(advance(x, tm), advance(y, tm))
+  echo "T ", dists['T']
 
-proc totalMeetings(aiguilles: seq[Aiguille]): int =
-  for i in 0 ..< aiguilles.len:
-    for j in i + 1 ..< aiguilles.len:
-      result += cross(aiguilles[i], aiguilles[j])
-
-# --- Exemple d'utilisation (Clock 058) ---
-let horloge58: seq[Aiguille] = @[
-  (step: -4, stpos: 3, moves: 3296),
-  (step: -4, stpos: 3, moves: 2722),
-  (step: -32, stpos: 25, moves: 2476)
-]
-
-echo totalMeetings(horloge58) # Affiche 1492
-
-
-
-var a, b, c: Aiguille
-#~ hands 6:8:12
-#~ direction CW:CCW:CW
-#~ current 1:2:2
-#~ move 10:12:15
-a = (6,1,10)
-b = (-8,2,12)
-c = (12,2,15)
-echo cross(a, b)
-echo cross(a,c)
-echo cross(b,c)
+main()
